@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% set is_landing = true %}
+
+{% block title %}IntentFlow — WebIntentOS Intent-Based Web Navigation{% endblock %}
+
+{% block public_content %}
+<div class="landing-page">
+    <!-- Top Public Navigation Bar -->
+    <nav class="landing-navbar border-bottom bg-white sticky-top">
+        <div class="container py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <a href="{{ url_for('main.index') }}" class="d-flex align-items-center gap-2 text-decoration-none">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="5" cy="12" r="2.5"></circle>
+                        <circle cx="19" cy="6" r="2.5"></circle>
+                        <circle cx="19" cy="18" r="2.5"></circle>
+                        <path d="M7.5 11.2L16.5 6.8M7.5 12.8L16.5 17.2"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark lh-sm">IntentFlow</div>
+                    <div class="small text-muted" style="font-size: 0.72rem;">WebIntentOS &mdash; Intent-Based Web Navigation</div>
+                </div>
+            </a>
+
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                <a href="#problem-solution" class="btn btn-link btn-sm text-secondary text-decoration-none d-none d-md-inline">Why IntentFlow</a>
+                <a href="#how-it-works" class="btn btn-link btn-sm text-secondary text-decoration-none d-none d-md-inline">Lifecycle</a>
+                <a href="#security" class="btn btn-link btn-sm text-secondary text-decoration-none d-none d-md-inline">Security</a>
+                {% if current_user %}
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary btn-sm px-3 fw-medium">Open Dashboard &rarr;</a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm px-3 fw-medium">Get Started &rarr;</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="landing-hero py-5 border-bottom">
+        <div class="container py-lg-4">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <span class="badge text-bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 mb-3 fw-medium">
+                        SNH'26 &middot; Challenge SNH-WD-05 &middot; WebIntentOS
+                    </span>
+                    <h1 class="display-6 fw-bold text-dark mb-3">
+                        Transform Academic Intent into Verified, Auditable Workflows
+                    </h1>
+                    <p class="lead text-secondary mb-4" style="font-size: 1.05rem;">
+                        <strong>IntentFlow</strong> turns natural-language administrative goals into permission-checked DAG workflow plans,
+                        interactive clarification prompts, human-approved database executions, and self-correcting dynamic UI updates.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if current_user %}
+                            <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary px-4 py-2 fw-semibold">
+                                Open Workspace <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                            <a href="{{ url_for('main.demo_mode') }}" class="btn btn-outline-secondary px-4 py-2 fw-medium">
+                                Launch Judge Demo Mode
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('auth.login') }}" class="btn btn-primary px-4 py-2 fw-semibold">
+                                Get Started <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                            <a href="#how-it-works" class="btn btn-outline-secondary px-4 py-2 fw-medium">
+                                Explore Architecture
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="card border shadow-sm">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <span class="small fw-semibold text-dark"><i class="bi bi-terminal text-primary me-2"></i>Live Intent Example</span>
+                            <span class="badge text-bg-success-subtle text-success border border-success-subtle">Verified DAG</span>
+                        </div>
+                        <div class="card-body small">
+                            <div class="p-2 rounded bg-light border mb-3 font-monospace text-dark">
+                                "Find 5th semester CSE students whose attendance is below 75%."
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Intent</span>
+                                    <code class="fw-semibold">FILTER_ATTENDANCE (96%)</code>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Extracted Filters</span>
+                                    <span class="fw-medium">Sem 5 &middot; CSE &middot; &lt; 75%</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Permissions</span>
+                                    <span><code>students.read</code>, <code>attendance.read</code></span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Governance</span>
+                                    <span class="text-success fw-medium">Approval + Invariant Audit</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Problem vs Solution -->
+    <section id="problem-solution" class="py-5 bg-white border-bottom">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card h-100 border">
+                        <div class="card-body p-4">
+                            <div class="small fw-semibold text-danger text-uppercase mb-2">The Problem</div>
+                            <h2 class="h5 fw-bold mb-2">Fragmented Admin Dashboards &amp; Unverified Chatbots</h2>
+                            <p class="small text-secondary mb-0">
+                                Administrators waste time navigating across disconnected student, subject, marks, attendance, and report tables—while naive AI chatbots either hallucinate answers or execute unverified actions without auditability or RBAC safeguards.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100 border border-primary-subtle">
+                        <div class="card-body p-4">
+                            <div class="small fw-semibold text-primary text-uppercase mb-2">The IntentFlow Solution</div>
+                            <h2 class="h5 fw-bold mb-2">Intent-Native Web Navigation &amp; Execution Governance</h2>
+                            <p class="small text-secondary mb-0">
+                                IntentFlow separates <strong>Intent Parsing</strong>, <strong>Workflow Planning</strong>, <strong>Permission Validation</strong>, <strong>User Approval</strong>, and <strong>Verified Database Execution</strong>. Instead of arbitrary code or raw SQL, only registered typed actions execute against SQLite.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Core Features -->
+    <section class="py-5 border-bottom">
+        <div class="container">
+            <div class="text-center mb-4">
+                <h2 class="h4 fw-bold">Platform Capabilities</h2>
+                <p class="small text-muted mb-0">Designed for deterministic, transparent, and resilient academic administration.</p>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card h-100 p-3">
+                        <div class="card-body">
+                            <i class="bi bi-cpu text-primary fs-4"></i>
+                            <h3 class="h6 fw-bold mt-2">Hybrid Intent &amp; Clarification Engine</h3>
+                            <p class="small text-muted mb-0">Extracts multi-conditions, operators, and student/subject identities from DB, asks interactive clarifications when ambiguous, and remembers session context.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 p-3">
+                        <div class="card-body">
+                            <i class="bi bi-arrow-repeat text-primary fs-4"></i>
+                            <h3 class="h6 fw-bold mt-2">Self-Correcting Workflow Recovery</h3>
+                            <p class="small text-muted mb-0">Pinpoints failed DAG steps, sanitizes errors without leaking internals, suggests safe alternatives, and resumes failed steps without duplicate runs.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100 p-3">
+                        <div class="card-body">
+                            <i class="bi bi-table text-primary fs-4"></i>
+                            <h3 class="h6 fw-bold mt-2">Dynamic UI &amp; Verified Exports</h3>
+                            <p class="small text-muted mb-0">Renders attendance tables, semester comparisons, marks breakdowns, student profiles, and verified PDF/CSV reports without full page reloads.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9-Stage Workflow Execution Lifecycle -->
+    <section id="how-it-works" class="py-5 bg-white border-bottom">
+        <div class="container">
+            <div class="text-center mb-4">
+                <h2 class="h4 fw-bold">9-Stage Workflow Execution Lifecycle</h2>
+                <p class="small text-muted mb-0">Every natural-language request traverses a strictly ordered, observable pipeline.</p>
+            </div>
+            <div class="row g-2 text-center small">
+                {% set stages = [
+                    ("1. Intent Detection", "Identify goal & confidence"),
+                    ("2. Entity Extraction", "Resolve USN, branch & filters"),
+                    ("3. Permission Check", "Enforce backend RBAC role"),
+                    ("4. DAG Planning", "Build topological action plan"),
+                    ("5. User Approval", "Explicit admin sign-off"),
+                    ("6. Execution", "Run registered ORM actions"),
+                    ("7. Verification", "Check invariant constraints"),
+                    ("8. UI Update", "Render verified components"),
+                    ("9. Audit Recording", "Persist immutable timeline")
+                ] %}
+                {% for title, desc in stages %}
+                <div class="col-6 col-md-4 col-lg">
+                    <div class="p-2 border rounded bg-light h-100">
+                        <div class="fw-semibold text-primary">{{ title }}</div>
+                        <div class="text-muted mt-1" style="font-size: 0.72rem;">{{ desc }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Security & RBAC -->
+    <section id="security" class="py-5">
+        <div class="container">
+            <div class="card border">
+                <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-4">
+                    <div style="max-width: 680px;">
+                        <h2 class="h5 fw-bold mb-2"><i class="bi bi-shield-lock text-primary me-2"></i>Security, Permissions &amp; Immutable Governance</h2>
+                        <p class="small text-secondary mb-0">
+                            Protected with PBKDF2/Werkzeug password hashing, CSRF tokens, HttpOnly &amp; SameSite cookies, parameterized SQLAlchemy ORM queries, strict <code>ADMIN</code> vs <code>SUPER_ADMIN</code> action gating, idempotency locks, and append-only audit logs with formula-safe CSV exports.
+                        </p>
+                    </div>
+                    <div>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-primary px-4 py-2 fw-semibold">
+                            Sign In to Workspace &rarr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="border-top bg-white py-3">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+            <span><strong>IntentFlow</strong> &mdash; WebIntentOS &middot; Intent-Based Web Navigation</span>
+            <span>SNH'26 &middot; Challenge SNH-WD-05 &middot; Flask + SQLite + SQLAlchemy</span>
+        </div>
+    </footer>
+</div>
+{% endblock %}

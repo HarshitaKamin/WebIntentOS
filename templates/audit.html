@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import render_pagination %}
+
+{% block title %}Audit Trail{% endblock %}
+{% block page_title %}Intelligent Audit Trail &amp; Action History{% endblock %}
+{% block page_subtitle %}Immutable lifecycle history of intents, permissions, approvals, executions, and verifications{% endblock %}
+
+{% block content %}
+<!-- Real DB-Computed Audit Summary Cards -->
+<section class="row g-3 mb-4">
+    <div class="col-6 col-xl">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label">Total Audit Events</span>
+                <div class="stat-value mt-1">{{ stats.total_events }}</div>
+                <div class="stat-meta">{{ current_user.role.replace('_', ' ')|title }} scope</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label">Successful Workflows</span>
+                <div class="stat-value text-success mt-1">{{ stats.successful_workflows }}</div>
+                <div class="stat-meta">Executed &amp; verified</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label">Failed Workflows</span>
+                <div class="stat-value text-danger mt-1">{{ stats.failed_workflows }}</div>
+                <div class="stat-meta">Validation or runtime errors</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label">Pending Approvals</span>
+                <div class="stat-value text-warning-emphasis mt-1">{{ stats.pending_approvals }}</div>
+                <div class="stat-meta">Awaiting confirmation</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-xl">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label">Blocked / Rejected</span>
+                <div class="stat-value text-secondary mt-1">{{ stats.blocked_workflows }}</div>
+                <div class="stat-meta">Permission or rejection stops</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Search, Filters & CSV Export -->
+<section class="card mb-4">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('audit.audit_page') }}" class="row g-2 align-items-end">
+            <div class="col-12 col-md-3">
+                <label class="form-label small text-muted mb-1">Keyword Search</label>
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Instruction, intent, audit ID..." value="{{ current_filters.search }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1">Workflow ID</label>
+                <input type="text" name="workflow_id" class="form-control form-control-sm" placeholder="WF-..." value="{{ current_filters.workflow_id }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1">User / Email</label>
+                <input type="text" name="username" class="form-control form-control-sm" placeholder="admin..." value="{{ current_filters.username }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1">Intent</label>
+                <select name="intent" class="form-select form-select-sm">
+                    <option value="">All Intents</option>
+                    {% for intent_name in stats.available_intents %}
+                        <option value="{{ intent_name }}" {% if current_filters.intent == intent_name %}selected{% endif %}>{{ intent_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small text-muted mb-1">Outcome / Approval</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Outcomes</option>
+                    <option value="SUCCESS" {% if current_filters.status == 'SUCCESS' %}selected{% endif %}>Successful Executions</option>
+                    <option value="FAILED" {% if current_filters.status == 'FAILED' %}selected{% endif %}>Failed Executions</option>
+                    <option value="PENDING" {% if current_filters.status == 'PENDING' %}selected{% endif %}>Pending Approvals</option>
+                    <option value="BLOCKED" {% if current_filters.status == 'BLOCKED' %}selected{% endif %}>Blocked / Rejected</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1">From Date</label>
+                <input type="date" name="date_from" class="form-control form-control-sm" value="{{ current_filters.date_from }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1">To Date</label>
+                <input type="date" name="date_to" class="form-control form-control-sm" value="{{ current_filters.date_to }}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1">Sort By</label>
+                <select name="sort_dir" class="form-select form-select-sm">
+                    <option value="desc" {% if current_filters.sort_dir == 'desc' %}selected{% endif %}>Newest First</option>
+                    <option value="asc" {% if current_filters.sort_dir == 'asc' %}selected{% endif %}>Oldest First</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-6 d-flex flex-wrap gap-2 justify-content-md-end">
+                <button type="submit" class="btn btn-primary btn-sm px-3">Apply Filters</button>
+                <a href="{{ url_for('audit.audit_page') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                <a href="{{ url_for('audit.api_export_audit_csv',
+                    date_from=current_filters.date_from,
+                    date_to=current_filters.date_to,
+                    username=current_filters.username,
+                    workflow_id=current_filters.workflow_id,
+                    intent=current_filters.intent,
+                    status=current_filters.status,
+                    search=current_filters.search) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-filetype-csv me-1"></i>Export CSV
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Searchable Audit History Table -->
+<section class="card overflow-hidden mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Timestamp</th>
+                    <th>User</th>
+                    <th>Original Instruction</th>
+                    <th>Detected Intent</th>
+                    <th>Workflow ID</th>
+                    <th>Approval</th>
+                    <th>Execution</th>
+                    <th>Verification</th>
+                    <th class="pe-4 text-end">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if records %}
+                    {% for item in records %}
+                    <tr>
+                        <td class="ps-4 text-nowrap text-muted">{{ (item.created_at or '')[:19].replace('T', ' ') }}</td>
+                        <td>
+                            <div class="fw-medium">{{ item.user_name }}</div>
+                            <div class="text-muted">{{ item.user_role }}</div>
+                        </td>
+                        <td style="max-width: 240px;">
+                            <div class="text-truncate" title="{{ item.original_instruction }}">{{ item.original_instruction }}</div>
+                        </td>
+                        <td><code class="small">{{ item.detected_intent or 'UNKNOWN' }}</code></td>
+                        <td>
+                            {% if item.workflow_id %}
+                                <span class="badge text-bg-light border text-dark font-monospace">{{ item.workflow_id }}</span>
+                            {% else %}
+                                <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge {% if item.approval_status == 'APPROVED' %}text-bg-success-subtle text-success border border-success-subtle{% elif item.approval_status == 'REJECTED' %}text-bg-danger-subtle text-danger border border-danger-subtle{% else %}text-bg-warning-subtle text-warning-emphasis border border-warning-subtle{% endif %}">
+                                {{ item.approval_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {% if item.execution_status == 'COMPLETED' %}text-bg-success-subtle text-success border border-success-subtle{% elif item.execution_status in ('FAILED', 'BLOCKED', 'CANCELLED') %}text-bg-danger-subtle text-danger border border-danger-subtle{% else %}text-bg-light text-secondary border{% endif %}">
+                                {{ item.execution_status }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {% if item.verification_status == 'VERIFIED' %}text-bg-success-subtle text-success border border-success-subtle{% elif item.verification_status == 'FAILED' %}text-bg-danger-subtle text-danger border border-danger-subtle{% else %}text-bg-light text-secondary border{% endif %}">
+                                {{ item.verification_status }}
+                            </span>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <a href="{{ url_for('audit.audit_detail_page', audit_id=item.id) }}" class="btn btn-outline-primary btn-sm">
+                                Inspect
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-muted">
+                            No audit records found matching your filters. Submit a goal in the Intent Console to record activity.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    {{ render_pagination(pagination, 'audit.audit_page', current_filters) }}
+</section>
+{% endblock %}

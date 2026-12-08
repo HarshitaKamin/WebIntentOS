@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import render_pagination %}
+
+{% block title %}Marks{% endblock %}
+{% block page_title %}Marks Management{% endblock %}
+{% block page_subtitle %}Record and review student marks (Passing threshold: {{ passing_threshold }}%){% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <form method="get" action="{{ url_for('academic.marks_page') }}" class="row g-2 flex-grow-1 align-items-center">
+        <div class="col-12 col-md-3">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" name="usn" class="form-control" placeholder="Search by USN or name..." value="{{ current_filters.usn }}">
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <select name="subject_id" class="form-select form-select-sm">
+                <option value="">All Subjects</option>
+                {% for sub in subjects %}
+                    <option value="{{ sub.id }}" {% if current_filters.subject_id == sub.id %}selected{% endif %}>
+                        {{ sub.subject_code }} &mdash; {{ sub.subject_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="semester" class="form-select form-select-sm">
+                <option value="">All Semesters</option>
+                {% for sem in semesters %}
+                    <option value="{{ sem }}" {% if current_filters.semester == sem %}selected{% endif %}>Sem {{ sem }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="status" class="form-select form-select-sm">
+                <option value="">Pass &amp; Fail</option>
+                <option value="PASS" {% if current_filters.status == 'PASS' %}selected{% endif %}>Passed</option>
+                <option value="FAIL" {% if current_filters.status == 'FAIL' %}selected{% endif %}>Failed</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary btn-sm flex-grow-1">Filter</button>
+            <a href="{{ url_for('academic.marks_page') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+
+    <button type="button" class="btn btn-primary btn-sm px-3" id="addMarkBtn" data-bs-toggle="modal" data-bs-target="#markModal">
+        <i class="bi bi-plus-lg me-1"></i> Add Marks
+    </button>
+</div>
+
+<div id="crudAlertContainer"></div>
+
+<div class="card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">USN</th>
+                    <th>Student</th>
+                    <th>Subject</th>
+                    <th>Marks Obtained</th>
+                    <th>Max Marks</th>
+                    <th>Percentage</th>
+                    <th>Status</th>
+                    <th class="pe-4 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if rows %}
+                    {% for m in rows %}
+                    <tr>
+                        <td class="ps-4 fw-semibold">
+                            <a href="{{ url_for('academic.student_profile_page', student_id=m.student_id) }}" class="text-decoration-none">{{ m.student_usn }}</a>
+                        </td>
+                        <td>{{ m.student_name }} <span class="text-muted small">(Sem {{ m.semester }})</span></td>
+                        <td><span class="fw-medium">{{ m.subject_code }}</span> <span class="text-muted small">{{ m.subject_name }}</span></td>
+                        <td>{{ m.marks_obtained }}</td>
+                        <td>{{ m.max_marks }}</td>
+                        <td class="fw-medium">{{ m.percentage }}%</td>
+                        <td>
+                            <span class="badge {% if m.passed %}text-bg-success-subtle text-success border border-success-subtle{% else %}text-bg-danger-subtle text-danger border border-danger-subtle{% endif %}">
+                                {{ m.status }}
+                            </span>
+                        </td>
+                        <td class="pe-4 text-end">
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary btn-sm edit-mark-btn"
+                                data-id="{{ m.id }}"
+                                data-student-id="{{ m.student_id }}"
+                                data-subject-id="{{ m.subject_id }}"
+                                data-obtained="{{ m.marks_obtained }}"
+                                data-max="{{ m.max_marks }}"
+                            >
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="8" class="text-center py-5 text-muted">No marks records match the selected filters.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    {{ render_pagination(pagination, 'academic.marks_page', {
+        'usn': current_filters.usn,
+        'subject_id': current_filters.subject_id or '',
+        'semester': current_filters.semester or '',
+        'status': current_filters.status
+    }) }}
+</div>
+
+<!-- Add/Edit Marks Modal -->
+<div class="modal fade" id="markModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="markForm">
+                <div class="modal-header">
+                    <h2 class="modal-title h6 fw-semibold" id="markModalLabel">Add Marks</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="markModalAlert"></div>
+                    <input type="hidden" id="markId">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="markStudentId" class="form-label small fw-medium">Student *</label>
+                            <select class="form-select form-select-sm" id="markStudentId" required>
+                                <option value="">Select student...</option>
+                                {% for st in students %}
+                                    <option value="{{ st.id }}">{{ st.usn }} &mdash; {{ st.name }} (Sem {{ st.semester }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="markSubjectId" class="form-label small fw-medium">Subject *</label>
+                            <select class="form-select form-select-sm" id="markSubjectId" required>
+                                <option value="">Select subject...</option>
+                                {% for sub in subjects %}
+                                    <option value="{{ sub.id }}">{{ sub.subject_code }} &mdash; {{ sub.subject_name }} (Sem {{ sub.semester }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="markObtained" class="form-label small fw-medium">Marks Obtained *</label>
+                            <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="markObtained" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="markMax" class="form-label small fw-medium">Maximum Marks *</label>
+                            <input type="number" step="0.01" min="1" class="form-control form-control-sm" id="markMax" required value="100">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="markSaveBtn">Save Marks</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

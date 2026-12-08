@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import render_pagination %}
+
+{% block title %}Students{% endblock %}
+{% block page_title %}Student Management{% endblock %}
+{% block page_subtitle %}Manage student directory, enrollment filters, and academic profiles{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <form method="get" action="{{ url_for('academic.students_page') }}" class="row g-2 flex-grow-1 align-items-center">
+        <div class="col-12 col-md-4">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" name="search" class="form-control" placeholder="Search by name or USN..." value="{{ current_filters.search }}">
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="semester" class="form-select form-select-sm">
+                <option value="">All Semesters</option>
+                {% for sem in range(1, 9) %}
+                    <option value="{{ sem }}" {% if current_filters.semester == sem %}selected{% endif %}>Sem {{ sem }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="branch" class="form-select form-select-sm">
+                <option value="">All Branches</option>
+                {% for br in filters.branches %}
+                    <option value="{{ br }}" {% if current_filters.branch == br %}selected{% endif %}>{{ br }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select name="section" class="form-select form-select-sm">
+                <option value="">All Sections</option>
+                {% for sec in filters.sections %}
+                    <option value="{{ sec }}" {% if current_filters.section == sec %}selected{% endif %}>Sec {{ sec }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary btn-sm flex-grow-1">Filter</button>
+            <a href="{{ url_for('academic.students_page') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+
+    <button type="button" class="btn btn-primary btn-sm px-3" id="addStudentBtn" data-bs-toggle="modal" data-bs-target="#studentModal">
+        <i class="bi bi-plus-lg me-1"></i> Add Student
+    </button>
+</div>
+
+<div id="crudAlertContainer"></div>
+
+<div class="card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">USN</th>
+                    <th>Student Name</th>
+                    <th>Branch</th>
+                    <th>Semester</th>
+                    <th>Section</th>
+                    <th>Email</th>
+                    <th class="pe-4 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if students %}
+                    {% for student in students %}
+                    <tr>
+                        <td class="ps-4 fw-semibold">
+                            <a href="{{ url_for('academic.student_profile_page', student_id=student.id) }}" class="text-decoration-none">
+                                {{ student.usn }}
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('academic.student_profile_page', student_id=student.id) }}" class="text-dark fw-medium text-decoration-none">
+                                {{ student.name }}
+                            </a>
+                        </td>
+                        <td><span class="badge text-bg-light border">{{ student.branch }}</span></td>
+                        <td>Sem {{ student.semester }}</td>
+                        <td>{{ student.section }}</td>
+                        <td class="text-muted small">{{ student.email }}</td>
+                        <td class="pe-4 text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('academic.student_profile_page', student_id=student.id) }}" class="btn btn-outline-secondary" title="View Profile">
+                                    <i class="bi bi-person-vcard"></i>
+                                </a>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-primary edit-student-btn"
+                                    title="Edit Student"
+                                    data-id="{{ student.id }}"
+                                    data-usn="{{ student.usn }}"
+                                    data-name="{{ student.name }}"
+                                    data-branch="{{ student.branch }}"
+                                    data-semester="{{ student.semester }}"
+                                    data-section="{{ student.section }}"
+                                    data-email="{{ student.email }}"
+                                    data-phone="{{ student.phone or '' }}"
+                                >
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-danger delete-record-btn"
+                                    title="Delete Student"
+                                    data-endpoint="{{ url_for('api.api_delete_student', student_id=student.id) }}"
+                                    data-label="{{ student.name }} ({{ student.usn }})"
+                                >
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            No students match the selected filters.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+    {{ render_pagination(pagination, 'academic.students_page', {
+        'search': current_filters.search,
+        'semester': current_filters.semester or '',
+        'branch': current_filters.branch,
+        'section': current_filters.section
+    }) }}
+</div>
+
+<!-- Add/Edit Student Modal -->
+<div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="studentForm">
+                <div class="modal-header">
+                    <h2 class="modal-title h6 fw-semibold" id="studentModalLabel">Add Student</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="studentModalAlert"></div>
+                    <input type="hidden" id="studentId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="studentUsn" class="form-label small fw-medium">USN *</label>
+                            <input type="text" class="form-control form-control-sm" id="studentUsn" required placeholder="e.g. 1IF23CS015">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="studentName" class="form-label small fw-medium">Full Name *</label>
+                            <input type="text" class="form-control form-control-sm" id="studentName" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="studentBranch" class="form-label small fw-medium">Branch *</label>
+                            <input type="text" class="form-control form-control-sm" id="studentBranch" required value="CSE">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="studentSemester" class="form-label small fw-medium">Semester *</label>
+                            <select class="form-select form-select-sm" id="studentSemester" required>
+                                {% for sem in range(1, 9) %}
+                                    <option value="{{ sem }}" {% if sem == 5 %}selected{% endif %}>{{ sem }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="studentSection" class="form-label small fw-medium">Section *</label>
+                            <input type="text" class="form-control form-control-sm" id="studentSection" required value="A">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="studentEmail" class="form-label small fw-medium">Email *</label>
+                            <input type="email" class="form-control form-control-sm" id="studentEmail" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="studentPhone" class="form-label small fw-medium">Phone (Optional)</label>
+                            <input type="text" class="form-control form-control-sm" id="studentPhone">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="studentSaveBtn">Save Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Shared Delete Confirmation Modal -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h6 fw-semibold">Confirm Deletion</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body small">
+                Are you sure you want to delete <strong id="deleteTargetLabel"></strong>? This will also remove associated marks and attendance records.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

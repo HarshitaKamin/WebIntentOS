@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Audit {{ audit.audit_uuid }}{% endblock %}
+{% block page_title %}Audit Record Details{% endblock %}
+{% block page_subtitle %}{{ audit.audit_uuid }} &middot; Workflow {{ audit.workflow_id or 'Not Persisted' }}{% endblock %}
+
+{% block content %}
+<div class="mb-3 d-flex justify-content-between align-items-center">
+    <a href="{{ url_for('audit.audit_page') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Audit Trail
+    </a>
+    <span class="badge {% if audit.status == 'SUCCESS' %}text-bg-success{% elif audit.status == 'PENDING' %}text-bg-warning text-dark{% else %}text-bg-danger{% endif %}">
+        Overall Status: {{ audit.status }}
+    </span>
+</div>
+
+<!-- Instruction & Status Overview -->
+<section class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 small">
+            <div class="col-12 border-bottom pb-2">
+                <div class="text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Original User Instruction</div>
+                <div class="fs-6 fw-semibold text-dark mt-1">{{ audit.original_instruction }}</div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted">User</div>
+                <div class="fw-medium">{{ audit.user_name }} ({{ audit.user_role }})</div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted">Detected Intent</div>
+                <div><code>{{ audit.detected_intent or 'UNKNOWN' }}</code></div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted">Permission / Approval</div>
+                <div class="fw-medium">{{ audit.permission_status }} / {{ audit.approval_status }}</div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted">Execution / Verification</div>
+                <div class="fw-medium">{{ audit.execution_status }} / {{ audit.verification_status }}</div>
+            </div>
+        </div>
+
+        {% if audit.error_message %}
+        <div class="alert alert-danger small mt-3 mb-0">
+            <strong>Failure / Block Details:</strong> {{ audit.error_message }}
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Chronological Workflow Lifecycle Timeline (Actual Recorded Events Only) -->
+<section class="card mb-4">
+    <div class="card-header bg-white py-3">
+        <h2 class="h6 fw-semibold mb-0">Chronological Lifecycle Timeline</h2>
+    </div>
+    <div class="card-body">
+        {% if audit.timeline_events %}
+            <div class="audit-timeline">
+                {% for ev in audit.timeline_events %}
+                <div class="timeline-item">
+                    <div class="timeline-marker {% if ev.status in ('COMPLETED', 'SUCCESS', 'VERIFIED') %}bg-success{% elif ev.status in ('FAILED', 'BLOCKED', 'REJECTED', 'CANCELLED') %}bg-danger{% else %}bg-primary{% endif %}"></div>
+                    <div class="timeline-content">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <span class="fw-semibold small">{{ ev.stage }}</span>
+                            <span class="text-muted small font-monospace">{{ (ev.timestamp or '')[:19].replace('T', ' ') }} UTC</span>
+                        </div>
+                        <div class="small text-muted">{{ ev.detail }} <span class="badge text-bg-light border ms-1">{{ ev.status }}</span></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="small text-muted">No chronological timeline events recorded for this entry.</div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Parameters, Workflow Steps & Executed Actions -->
+<section class="row g-4">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-semibold mb-0">Extracted Entities &amp; Parameters</h3>
+            </div>
+            <div class="card-body">
+                <pre class="small bg-light p-3 rounded border mb-0">{{ audit.extracted_parameters|tojson(indent=2) }}</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-semibold mb-0">Generated Workflow &amp; Executed Actions</h3>
+            </div>
+            <div class="card-body">
+                <div class="small fw-semibold text-muted mb-1">Summary: {{ audit.action_summary or 'N/A' }}</div>
+                <pre class="small bg-light p-3 rounded border mb-0">{{ {'workflow': audit.generated_workflow, 'executed': audit.executed_actions}|tojson(indent=2) }}</pre>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

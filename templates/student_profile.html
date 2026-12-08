@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.student.name }} ({{ profile.student.usn }}){% endblock %}
+{% block page_title %}Student Academic Profile{% endblock %}
+{% block page_subtitle %}{{ profile.student.usn }} &middot; {{ profile.student.branch }} &middot; Semester {{ profile.student.semester }} (Section {{ profile.student.section }}){% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('academic.students_page') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Students
+    </a>
+</div>
+
+<!-- Warnings for low attendance or failed subjects -->
+{% if profile.attendance_warnings %}
+<div class="alert alert-warning d-flex align-items-start gap-2 small" role="alert">
+    <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+    <div>
+        <strong>Attendance Warning:</strong>
+        {{ profile.attendance_warnings|length }} subject(s) have attendance below 75%:
+        {% for warn in profile.attendance_warnings %}
+            <span class="badge text-bg-warning ms-1">{{ warn.subject_code }} ({{ warn.percentage }}%)</span>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if profile.failed_subjects %}
+<div class="alert alert-danger d-flex align-items-start gap-2 small" role="alert">
+    <i class="bi bi-x-circle-fill mt-1"></i>
+    <div>
+        <strong>Failed Subject Alert:</strong>
+        Below {{ profile.passing_threshold }}% passing threshold in {{ profile.failed_subjects|length }} subject(s):
+        {% for f in profile.failed_subjects %}
+            <span class="badge text-bg-danger ms-1">{{ f.subject_code }} ({{ f.percentage }}%)</span>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Personal Info & Overall Performance -->
+<section class="row g-3 mb-4">
+    <div class="col-12 col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white py-3">
+                <h2 class="h6 fw-semibold mb-0">Personal &amp; Enrollment Details</h2>
+            </div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-4 text-muted">USN</dt>
+                    <dd class="col-8 fw-semibold">{{ profile.student.usn }}</dd>
+                    <dt class="col-4 text-muted">Name</dt>
+                    <dd class="col-8">{{ profile.student.name }}</dd>
+                    <dt class="col-4 text-muted">Branch</dt>
+                    <dd class="col-8">{{ profile.student.branch }}</dd>
+                    <dt class="col-4 text-muted">Semester</dt>
+                    <dd class="col-8">Semester {{ profile.student.semester }}</dd>
+                    <dt class="col-4 text-muted">Section</dt>
+                    <dd class="col-8">{{ profile.student.section }}</dd>
+                    <dt class="col-4 text-muted">Email</dt>
+                    <dd class="col-8">{{ profile.student.email }}</dd>
+                    <dt class="col-4 text-muted">Phone</dt>
+                    <dd class="col-8 mb-0">{{ profile.student.phone or 'Not provided' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+        <div class="row g-3 h-100">
+            <div class="col-sm-6">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <span class="stat-label">Overall Average Marks</span>
+                        <div class="stat-value mt-2">
+                            {% if profile.overall.average_marks is not none %}{{ profile.overall.average_marks }}%{% else %}N/A{% endif %}
+                        </div>
+                        <div class="stat-meta">
+                            Academic Status:
+                            <span class="badge {% if profile.overall.academic_status == 'Pass' %}text-bg-success{% elif profile.overall.academic_status == 'Fail' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">
+                                {{ profile.overall.academic_status }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-sm-6">
+                <div class="card stat-card h-100">
+                    <div class="card-body">
+                        <span class="stat-label">Overall Attendance</span>
+                        <div class="stat-value mt-2">
+                            {% if profile.overall.average_attendance is not none %}{{ profile.overall.average_attendance }}%{% else %}N/A{% endif %}
+                        </div>
+                        <div class="stat-meta">
+                            Category:
+                            <span class="badge {% if profile.overall.attendance_status == 'Excellent' %}text-bg-success{% elif profile.overall.attendance_status == 'Good' %}text-bg-primary{% elif profile.overall.attendance_status == 'Low Attendance' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">
+                                {{ profile.overall.attendance_status }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-white py-2">
+                        <h3 class="h6 fw-semibold mb-0">Semester Curriculum Subjects ({{ profile.subjects|length }})</h3>
+                    </div>
+                    <div class="card-body py-2">
+                        {% if profile.subjects %}
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for sub in profile.subjects %}
+                                    <span class="badge text-bg-light border text-dark">
+                                        {{ sub.subject_code }} &mdash; {{ sub.subject_name }} ({{ sub.credits }} cr)
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <span class="small text-muted">No subjects configured for this branch and semester.</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Subject-wise Marks & Attendance -->
+<section class="row g-4">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100 overflow-hidden">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-semibold mb-0">Subject-wise Marks</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Subject</th>
+                            <th>Score</th>
+                            <th>%</th>
+                            <th class="pe-3 text-end">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if profile.marks %}
+                            {% for m in profile.marks %}
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="fw-semibold">{{ m.subject_code }}</div>
+                                    <div class="text-muted">{{ m.subject_name }}</div>
+                                </td>
+                                <td>{{ m.marks_obtained }} / {{ m.max_marks }}</td>
+                                <td>{{ m.percentage }}%</td>
+                                <td class="pe-3 text-end">
+                                    <span class="badge {% if m.passed %}text-bg-success-subtle text-success border border-success-subtle{% else %}text-bg-danger-subtle text-danger border border-danger-subtle{% endif %}">
+                                        {{ m.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted">No marks recorded yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card h-100 overflow-hidden">
+            <div class="card-header bg-white py-3">
+                <h3 class="h6 fw-semibold mb-0">Subject-wise Attendance</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-3">Subject</th>
+                            <th>Classes</th>
+                            <th>%</th>
+                            <th class="pe-3 text-end">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if profile.attendance %}
+                            {% for a in profile.attendance %}
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="fw-semibold">{{ a.subject_code }}</div>
+                                    <div class="text-muted">{{ a.subject_name }}</div>
+                                </td>
+                                <td>{{ a.classes_attended }} / {{ a.classes_held }}</td>
+                                <td>{{ a.percentage }}%</td>
+                                <td class="pe-3 text-end">
+                                    <span class="badge {% if a.status == 'Excellent' %}text-bg-success-subtle text-success border border-success-subtle{% elif a.status == 'Good' %}text-bg-primary-subtle text-primary border border-primary-subtle{% else %}text-bg-danger-subtle text-danger border border-danger-subtle{% endif %}">
+                                        {{ a.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted">No attendance recorded yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
